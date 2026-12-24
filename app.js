@@ -63,9 +63,10 @@ function diagram(v,idx){
  <text x="18" y="38" font-size="12">断面模式図</text></svg>
  <svg viewBox="0 0 500 300" role="img" aria-label="植栽基盤平面図">
  <circle cx="${cx}" cy="${cy}" r="${rr}" fill="#f3e7ad" stroke="#333" stroke-width="1.5"/>
+ ${masks}
  <circle cx="${cx}" cy="${cy}" r="${pr}" fill="#c9c9c9" stroke="#333" stroke-width="1.5"/>
  <circle cx="${cx}" cy="${cy}" r="${por}" fill="#b87955" stroke="#333" stroke-width="1.5"/>
- ${masks}<circle cx="${cx}" cy="${cy}" r="${rr}" fill="none" stroke="#333" stroke-width="1.5"/>
+ <circle cx="${cx}" cy="${cy}" r="${rr}" fill="none" stroke="#333" stroke-width="1.5"/>
  ${cuts}
  <text x="250" y="290" text-anchor="middle" font-size="13">⑥ 全幅 ${(R*2*1000).toFixed(0)} mm</text>
  <text x="250" y="18" text-anchor="middle" font-size="13">平面図</text>
