@@ -65,7 +65,7 @@ function calc(el,method){
  const t=[species,vertical,horizontal],r=M.find(x=>x[0]===c);if(!r)return null;
  const [,assumedH,rootV,rootD,potD,potH,pitD,pitH]=r;
  const factor=horizontal==="分散型"?.8:horizontal==="中間型"?.65:.5;
- const modHigh=vertical==="深根型"||c<.9?pitH:potH;
+ const modHigh=vertical==="深根型"||c<.9?pitH:r[13];
  const maxWidth=r[15],stdWidth=Math.ceil(maxWidth*factor*100)/100,minWidth=Math.ceil(((pitD/2+maxWidth)*factor-pitD/2)*100)/100;
  const width=method==="max"?maxWidth:method==="min"?minWidth:stdWidth,R=pitD/2+width,S=Math.PI*R*R,Su=Math.PI*(pitD/2)**2;
  const segment=d=>d===0?0:.5*R*R*(2*Math.acos(Math.max(-1,Math.min(1,d/R)))-Math.sin(2*Math.acos(Math.max(-1,Math.min(1,d/R)))));
