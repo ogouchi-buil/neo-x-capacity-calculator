@@ -127,5 +127,25 @@ function diagram(v,idx){
  </svg></div><div class="drawing-caption">① 鉢径：${Math.round(v.potD)}mm　② 鉢高：${Math.round(v.potH)}mm　③ 植穴径：${Math.round(v.pitD)}mm　④ 植穴高：${Math.round(v.pitH)}mm　⑤ 改良幅片側：${Math.round(v.width)}mm　⑥ 全幅：${Math.round(R*2*1000)}mm<br/>${cutCaption}</div></div>`;
 }
 
-function calculate(){const method=$("method").value,rows=[];[...trees.children].forEach(el=>{const v=calc(el,method);el.querySelector(".line-result").textContent=v?`必要改良量/株 ${v.per.toFixed(2)} ㎥　／　合計 ${v.total.toFixed(2)} ㎥`:"入力待ち";if(v)rows.push(v)});const sum=roundUp2(rows.reduce((a,b)=>a+b.total,0));$("summary").innerHTML=rows.length?`計算対象 ${rows.length}種類　<strong><b>${sum.toFixed(2)}</b> ㎥</strong>`:"入力すると計算結果が表示されます。";$("details").innerHTML=rows.map((v,i)=>`<div class="result-card"><div class="result-row"><div><strong>${i+1}. ${v.species}</strong><div class="muted">${v.mode}・目通り ${v.c}m・想定樹高 ${v.h}m・${v.count}株</div><div class="muted">根の分布性　垂直分布：${v.vertical} ／ 水平分布：${v.horizontal}　・カット面 ${v.cutStatus.join("／")}・重なり ${v.overlap}</div><div class="muted">改良高 ${Math.round(v.modHigh)}mm</div></div><div class="number">${v.per.toFixed(2)} × ${v.count} = ${v.total.toFixed(2)} ㎥</div></div>${diagram(v,i)}</div>`).join("")}
-$("add").onclick=addTree;$("method").onchange=calculate;addTree();
+function missingFields(el){
+ const missing=[];
+ if(!el.querySelector(".species").value.trim())missing.push("樹木名");
+ if(!el.querySelector(".dbh").value)missing.push("目通り");
+ if(!(Number(el.querySelector(".height").value)>0))missing.push("想定樹高");
+ if(!(Number(el.querySelector(".count").value)>0))missing.push("株数");
+ const name=el.querySelector(".species").value.trim();
+ if(name&&!TREES.some(t=>t[0]===name)){if(!el.querySelector(".vertical").value)missing.push("垂直分布");if(!el.querySelector(".horizontal").value)missing.push("水平分布");}
+ return missing;
+}
+function calculate(){
+ const method=$("method").value,rows=[];
+ [...trees.children].forEach(el=>{
+  const v=calc(el,method),line=el.querySelector(".line-result"),missing=missingFields(el);
+  if(v){line.textContent="計算完了：必要改良量/株 "+v.per.toFixed(2)+" ㎥ ／ 合計 "+v.total.toFixed(2)+" ㎥";line.className="line-result complete";rows.push(v)}
+  else{line.textContent=missing.length?"入力待ち："+missing.join("・")+" を入力してください。":"入力内容を確認してください。";line.className="line-result waiting"}
+ });
+ const sum=roundUp2(rows.reduce((a,b)=>a+b.total,0)),site=$("site").value.trim();
+ $("summary").innerHTML=rows.length?'<div class="result-site">現場名：<strong>'+(site||"未入力")+'</strong></div><div>計算対象 '+rows.length+'種類　<strong><b>'+sum.toFixed(2)+'</b> ㎥</strong></div>':'<div class="result-site">現場名：<strong>'+(site||"未入力")+'</strong></div><div>計算結果は、樹木ごとの必須項目を入力すると表示されます。</div>';
+ $("details").innerHTML=rows.map((v,i)=>'<div class="result-card"><div class="result-row"><div class="result-meta"><strong>'+(i+1)+". "+v.species+'</strong><div class="muted">'+v.mode+"・目通り "+v.c+"m・想定樹高 "+v.h+"m・"+v.count+'株</div><div class="muted">根の分布性　垂直分布：'+v.vertical+" ／ 水平分布："+v.horizontal+"　・カット面 "+v.cutStatus.join("／")+"・重なり "+v.overlap+'</div><div class="muted">改良高 '+Math.round(v.modHigh)+'mm</div></div><div class="number">'+v.per.toFixed(2)+" × "+v.count+" = "+v.total.toFixed(2)+' ㎥</div></div>'+diagram(v,i)+'</div>').join("");
+}
+$("add").onclick=addTree;$("method").onchange=calculate;$("site").addEventListener("input",calculate);addTree();
