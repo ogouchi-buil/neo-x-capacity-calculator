@@ -24,4 +24,8 @@
 
 ## 公開
 
-GitHub Pagesでの公開設定は、計算ロジックと画面の実装・検証後に行います。
+`.github/workflows/deploy-pages.yml` にGitHub Pagesの自動デプロイ設定を追加しています。初回はGitHubリポジトリの Settings → Pages → Build and deployment → Source で `GitHub Actions` を選択してください。Pagesの設定が有効になると、mainブランチへのpush後に自動デプロイされます。
+
+## 検証
+
+Excel照合用ケースは `docs/excel-check-cases.md` を参照してください。現時点ではフル改良の標準値・下限値の代表ケースを確認済みです。カット形状の実測照合とマスタ全行監査は継続中です。
