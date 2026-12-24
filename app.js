@@ -123,7 +123,7 @@ function diagram(v,idx){
  ${dim(115,260,405,260,"③ 植穴径 "+fmtMm(v.pitD)+"mm",260,278)}
  ${dim(425,65,425,240,"④ 植穴高 "+fmtMm(v.pitH)+"mm",437,155,"start")}
  ${dim(405,295,470,295,"⑤ "+fmtMm(v.width)+"mm",438,314)}
- <text x="260" y="332" text-anchor="middle" font-size="12">⑥ 全幅 ${Math.round(R*2)}mm</text>
+ <text x="260" y="332" text-anchor="middle" font-size="12">⑥ 全幅 ${fmtMm(R*2)}mm</text>
  </svg>
  <svg viewBox="0 0 520 340" role="img" aria-label="横断面図">
  <defs><marker id="arr" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="none" stroke="#222"/></marker><marker id="arrRed" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="none" stroke="#a33"/></marker></defs>
@@ -137,8 +137,8 @@ function diagram(v,idx){
  ${dim(cx-por,cy-por-9,cx+por,cy-por-9,"① 鉢径 "+fmtMm(v.potD)+"mm",cx,cy-por-15)}
  ${dim(cx-pr,cy+pr+12,cx+pr,cy+pr+12,"③ 植穴径 "+fmtMm(v.pitD)+"mm",cx,cy+pr+27)}
  <text x="260" y="18" text-anchor="middle" font-size="13">横断面図</text>
- <text x="260" y="330" text-anchor="middle" font-size="13">⑥ 全幅 ${Math.round(R*2)}mm</text>
- </svg></div><div class="drawing-caption">① 鉢径：${Math.round(v.potD)}mm　② 鉢高：${Math.round(v.potH)}mm　③ 植穴径：${Math.round(v.pitD)}mm　④ 植穴高：${Math.round(v.pitH)}mm　⑤ 改良幅片側：${Math.round(v.width)}mm　⑥ 全幅：${Math.round(R*2)}mm<br/>${cutCaption}</div></div>`;
+ <text x="260" y="330" text-anchor="middle" font-size="13">⑥ 全幅 ${fmtMm(R*2)}mm</text>
+ </svg></div><div class="drawing-caption">① 鉢径：${fmtMm(v.potD)}mm　② 鉢高：${fmtMm(v.potH)}mm　③ 植穴径：${fmtMm(v.pitD)}mm　④ 植穴高：${fmtMm(v.pitH)}mm　⑤ 改良幅片側：${fmtMm(v.width)}mm　⑥ 全幅：${fmtMm(R*2)}mm<br/>${cutCaption}</div></div>`;
 }
 
 function missingFields(el){
