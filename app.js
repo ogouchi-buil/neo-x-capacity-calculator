@@ -85,17 +85,17 @@ function calc(el,method){
  return {species,c,h,count,mode,d1:d1*1000,d2:d2*1000,vertical,horizontal,potD:potD*1000,potH:potH*1000,pitD:pitD*1000,pitH:pitH*1000,width:width*1000,modHigh:modHigh*1000,full,base,per,total,cutStatus,overlap};
 }
 
-function diagram(v,idx){
+function fmtMm(n){return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,",")}\nfunction diagram(v,idx){
  const R=v.pitD/2+v.width,pit=v.pitD/2,pot=v.potD/2,scale=220/(R*2),cx=260,cy=155,rr=R*scale,pr=pit*scale,por=pot*scale;
  const x1=cx+v.d1*scale,x2=cx-v.d2*scale,has1=v.mode!=="フル",has2=v.mode==="2面カット";
  const mask1=has1?`<rect x="${x1}" y="0" width="300" height="310" fill="white"/>`:"";
  const mask2=has2?`<rect x="0" y="0" width="${x2}" height="310" fill="white"/>`:"";
- const dim=(x1,y1,x2,y2,label,tx,ty,anchor="middle")=>{const dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1,ox=-dy/len*5,oy=dx/len*5;return `<line x1="${x1-ox}" y1="${y1-oy}" x2="${x1+ox}" y2="${y1+oy}" stroke="#777" stroke-width=".8"/><line x1="${x2-ox}" y1="${y2-oy}" x2="${x2+ox}" y2="${y2+oy}" stroke="#777" stroke-width=".8"/><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#222" stroke-width="1" marker-start="url(#arr)" marker-end="url(#arr)"/><text x="${tx}" y="${ty}" text-anchor="${anchor}" font-size="12" fill="#111">${label}</text>`};
+ const dim=(x1,y1,x2,y2,label,tx,ty,anchor="middle")=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#222" stroke-width="1" marker-start="url(#arr)" marker-end="url(#arr)"/><text x="${tx}" y="${ty}" text-anchor="${anchor}" font-size="12" fill="#111">${label}</text>`;
  const cutDim1=has1?`<line x1="${cx}" y1="${cy}" x2="${x1}" y2="${cy}" stroke="#b34a32" stroke-width="1.8" marker-end="url(#arrRed)"/><text x="${(cx+x1)/2}" y="${cy-9}" text-anchor="middle" font-size="12" fill="#a33">d1=${Math.round(v.d1)}mm（中心から）</text>`:"";
  const cutDim2=has2?`<line x1="${cx}" y1="${cy+17}" x2="${x2}" y2="${cy+17}" stroke="#b34a32" stroke-width="1.8" marker-end="url(#arrRed)"/><text x="${(cx+x2)/2}" y="${cy+34}" text-anchor="middle" font-size="12" fill="#a33">d2=${Math.round(v.d2)}mm（中心から）</text>`:"";
  const cutCaption=has1?`カット面距離：d1=${Math.round(v.d1)}mm（中心から）${has2?`、d2=${Math.round(v.d2)}mm（中心から）`:""}`:"カットなし";
- return `<div class="drawing-wrap"><div class="drawing-title">断面図・平面図（入力連動）</div><div class="drawings">
- <svg viewBox="0 0 520 340" role="img" aria-label="植栽基盤断面図">
+ return `<div class="drawing-wrap"><div class="drawing-title">縦断面図・横断面図（入力連動）</div><div class="drawings">
+ <svg viewBox="0 0 520 340" role="img" aria-label="縦断面図">
  <defs><marker id="arr" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="none" stroke="#222"/></marker><marker id="arrRed" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="none" stroke="#a33"/></marker></defs>
  <text x="260" y="18" text-anchor="middle" font-size="13">${v.species}　H${v.h}m　C${v.c}m</text>
  <rect x="50" y="65" width="420" height="175" fill="#f3e7ad" stroke="#333"/>
@@ -103,15 +103,15 @@ function diagram(v,idx){
  <rect x="115" y="65" width="290" height="${Math.max(18,Math.min(175,v.modHigh/Math.max(v.pitH,1)*175))}" fill="#c9c9c9"/>
  <path d="M225 65 L225 35 L295 35 L295 65" fill="#b87955" stroke="#333" stroke-width="1.5"/>
  <path d="M205 65 L315 65 L315 145 L260 178 L205 145 Z" fill="#b87955" stroke="#333" stroke-width="1.5"/>
- <text x="260" y="220" text-anchor="middle" font-size="11">ネオX改良範囲</text>
- ${dim(205,190,315,190,"① 鉢径 "+Math.round(v.potD)+"mm",260,207)}
- ${dim(326,65,326,145,"② 鉢高 "+Math.round(v.potH)+"mm",337,105,"start")}
- ${dim(115,260,405,260,"③ 植穴径 "+Math.round(v.pitD)+"mm",260,278)}
- ${dim(425,65,425,240,"④ 植穴高 "+Math.round(v.pitH)+"mm",437,155,"start")}
- ${dim(405,295,470,295,"⑤ "+Math.round(v.width)+"mm",438,314)}
+ <text x="82" y="155" text-anchor="middle" font-size="10" transform="rotate(-90 82 155)">ネオX改良範囲</text>
+ ${dim(205,190,315,190,"① 鉢径 "+fmtMm(v.potD)+"mm",260,207)}
+ ${dim(326,65,326,145,"② 鉢高 "+fmtMm(v.potH)+"mm",337,105,"start")}
+ ${dim(115,260,405,260,"③ 植穴径 "+fmtMm(v.pitD)+"mm",260,278)}
+ ${dim(425,65,425,240,"④ 植穴高 "+fmtMm(v.pitH)+"mm",437,155,"start")}
+ ${dim(405,295,470,295,"⑤ "+fmtMm(v.width)+"mm",438,314)}
  <text x="260" y="332" text-anchor="middle" font-size="12">⑥ 全幅 ${Math.round(R*2)}mm</text>
  </svg>
- <svg viewBox="0 0 520 340" role="img" aria-label="植栽基盤平面図">
+ <svg viewBox="0 0 520 340" role="img" aria-label="横断面図">
  <defs><marker id="arr" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="none" stroke="#222"/></marker><marker id="arrRed" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="none" stroke="#a33"/></marker></defs>
  <circle cx="${cx}" cy="${cy}" r="${rr}" fill="#f3e7ad" stroke="#333" stroke-width="1.5"/>
  <circle cx="${cx}" cy="${cy}" r="${pr}" fill="#c9c9c9" stroke="#333" stroke-width="1.5"/>
@@ -120,9 +120,9 @@ function diagram(v,idx){
  <circle cx="${cx}" cy="${cy}" r="${rr}" fill="none" stroke="#333" stroke-width="1.5"/>
  <line x1="${cx}" y1="${cy-rr-10}" x2="${cx}" y2="${cy+rr+10}" stroke="#777" stroke-dasharray="3 3"/>
  ${cutDim1}${cutDim2}
- ${dim(cx-por,cy-por-9,cx+por,cy-por-9,"① 鉢径 "+Math.round(v.potD)+"mm",cx,cy-por-15)}
- ${dim(cx-pr,cy+pr+12,cx+pr,cy+pr+12,"③ 植穴径 "+Math.round(v.pitD)+"mm",cx,cy+pr+27)}
- <text x="260" y="18" text-anchor="middle" font-size="13">平面図</text>
+ ${dim(cx-por,cy-por-9,cx+por,cy-por-9,"① 鉢径 "+fmtMm(v.potD)+"mm",cx,cy-por-15)}
+ ${dim(cx-pr,cy+pr+12,cx+pr,cy+pr+12,"③ 植穴径 "+fmtMm(v.pitD)+"mm",cx,cy+pr+27)}
+ <text x="260" y="18" text-anchor="middle" font-size="13">横断面図</text>
  <text x="260" y="330" text-anchor="middle" font-size="13">⑥ 全幅 ${Math.round(R*2)}mm</text>
  </svg></div><div class="drawing-caption">① 鉢径：${Math.round(v.potD)}mm　② 鉢高：${Math.round(v.potH)}mm　③ 植穴径：${Math.round(v.pitD)}mm　④ 植穴高：${Math.round(v.pitH)}mm　⑤ 改良幅片側：${Math.round(v.width)}mm　⑥ 全幅：${Math.round(R*2)}mm<br/>${cutCaption}</div></div>`;
 }
@@ -146,6 +146,6 @@ function calculate(){
  });
  const sum=roundUp2(rows.reduce((a,b)=>a+b.total,0)),site=$("site").value.trim();
  $("summary").innerHTML=rows.length?'<div class="result-site">現場名：<strong>'+(site||"未入力")+'</strong></div><div>計算対象 '+rows.length+'種類　<strong><b>'+sum.toFixed(2)+'</b> ㎥</strong></div>':'<div class="result-site">現場名：<strong>'+(site||"未入力")+'</strong></div><div>計算結果は、樹木ごとの必須項目を入力すると表示されます。</div>';
- $("details").innerHTML=rows.map((v,i)=>'<div class="result-card"><div class="result-row"><div class="result-meta"><strong>'+(i+1)+". "+v.species+'</strong><div class="muted">'+v.mode+"・目通り "+v.c+"m・想定樹高 "+v.h+"m・"+v.count+'株</div><div class="muted">根の分布性　垂直分布：'+v.vertical+" ／ 水平分布："+v.horizontal+"　・カット面 "+v.cutStatus.join("／")+"・重なり "+v.overlap+'</div><div class="muted">改良高 '+Math.round(v.modHigh)+'mm</div></div><div class="number">'+v.per.toFixed(2)+" × "+v.count+" = "+v.total.toFixed(2)+' ㎥</div></div>'+diagram(v,i)+'</div>').join("");
+ $("details").innerHTML=rows.map((v,i)=>'<div class="result-card"><div class="result-row"><div class="result-meta"><strong>'+(i+1)+". "+v.species+'</strong><div class="muted">'+v.mode+"・目通り "+v.c+"m・想定樹高 "+v.h+"m・"+v.count+'株</div><div class="muted">根の分布性　垂直分布：'+v.vertical+" ／ 水平分布："+v.horizontal+"　・カット面 "+v.cutStatus.join("／")+"・重なり "+v.overlap+'</div><div class="muted">改良高 '+fmtMm(v.modHigh)+'mm</div></div><div class="number">'+v.per.toFixed(2)+" × "+v.count+" = "+v.total.toFixed(2)+' ㎥</div></div>'+diagram(v,i)+'</div>').join("");
 }
 $("add").onclick=addTree;$("method").onchange=calculate;$("site").addEventListener("input",calculate);addTree();
