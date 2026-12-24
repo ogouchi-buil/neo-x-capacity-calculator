@@ -27,18 +27,23 @@ function addTree(){
  const n=trees.children.length+1,el=document.createElement("article");el.className="tree";
  el.innerHTML=`<div class="tree-head"><strong>樹木 <span class="idx">${n}</span></strong><button class="remove" type="button">削除</button></div>
  <div class="fields">
- <label>樹木名<input class="species" type="text" list="treeNames" placeholder="樹木名を入力"></label>
- <label>目通り（m）<select class="dbh"><option value="">選択してください</option>${M.map(r=>`<option value="${r[0]}">${r[0]}</option>`).join("")}</select></label>
+ <label>樹木名<div class="species-picker"><input class="species" type="text" placeholder="樹木名を入力" autocomplete="off"><button class="species-toggle" type="button" aria-label="樹木一覧を開く">▼</button><div class="species-options" hidden>${TREES.map(t=>'<button type="button" class="species-option">'+t[0]+'</button>').join('')}</div></div><span class="field-hint"></span></label>
  <label>想定樹高（m）<input class="height" type="number" min="0" step=".1" placeholder="想定樹高を入力"><span class="height-status muted">樹高を入力すると対応表から目通りを自動設定します。</span></label>
- <label>株数<input class="count" type="number" min="1" step="1" value="1"></label></div>
+ <label>目通り（m）<select class="dbh"><option value="">選択してください</option>${M.map(r=>'<option value="'+r[0]+'">'+r[0]+'</option>').join('')}</select><span class="field-hint"></span></label>
+ <label>株数<input class="count" type="number" min="1" step="1" value="1"><span class="field-hint"></span></label></div>
  <div class="root-info"><div class="root-status muted">樹木名を入力してください。</div>
  <div class="root-manual" hidden><label>垂直分布<select class="vertical"><option value="">選択してください</option><option>浅根型</option><option>中間型</option><option>深根型</option></select></label>
  <label>水平分布<select class="horizontal"><option value="">選択してください</option><option>集中型</option><option>中間型</option><option>分散型</option></select></label></div></div>
- <div class="cut-fields"><label>改良形状<select class="shape"><option value="full">フル</option><option value="one">1面カット</option><option value="two">2面カット</option></select></label>
- <label class="d1wrap" hidden>カット面 d1 の方向<select class="dir1"><option value="right">右</option><option value="left">左</option><option value="up">上</option><option value="down">下</option></select>距離（中心から・mm）<input class="d1" type="number" min="0" step="1" value="0"></label>
- <label class="d2wrap" hidden>カット面 d2 の方向<select class="dir2"><option value="left">左</option><option value="right">右</option><option value="up">上</option><option value="down">下</option></select>距離（中心から・mm）<input class="d2" type="number" min="0" step="1" value="0"></label></div>
+ <div class="cut-fields"><label>改良形状<select class="shape"><option value="full">フル</option><option value="one">1面カット</option><option value="two">2面カット</option><option value="three">3面カット</option><option value="four">4面カット</option></select></label>
+ ${[1,2,3,4].map(n=>'<label class="cut-wrap cut'+n+'wrap" hidden>カット面 d'+n+' の方向<select class="dir'+n+'">'+['右','左','上','下'].map((x,i)=>'<option value="'+['right','left','up','down'][i]+'">'+x+'</option>').join('')+'</select>距離（中心から・mm）<input class="d'+n+'" type="number" min="0" step="1" value="0"></label>').join('')}</div>
  <div class="line-result waiting" aria-live="polite">入力待ち：樹木名・目通り・想定樹高・株数</div><div class="error"></div>`;
  const species=el.querySelector(".species"),dbh=el.querySelector(".dbh"),height=el.querySelector(".height"),shape=el.querySelector(".shape");
+ const options=el.querySelector(".species-options"),toggle=el.querySelector(".species-toggle");
+ const filterSpecies=()=>{const q=species.value.trim();[...options.children].forEach(b=>b.hidden=!!q&&!b.textContent.includes(q))};
+ toggle.addEventListener("click",()=>{options.hidden=!options.hidden;if(!options.hidden)filterSpecies()});
+ species.addEventListener("input",()=>{filterSpecies();options.hidden=false});
+ options.addEventListener("click",e=>{const b=e.target.closest(".species-option");if(b){species.value=b.textContent;options.hidden=true;updateSpecies()}});
+
  function updateSpecies(){
   const name=species.value.trim(),t=TREES.find(x=>x[0]===name),status=el.querySelector(".root-status"),manual=el.querySelector(".root-manual");
   if(t){el.querySelector(".vertical").value=t[1];el.querySelector(".horizontal").value=t[2];manual.hidden=true;status.textContent=`根の分布性　垂直分布：${t[1]} ／ 水平分布：${t[2]}${t[3]?"（"+t[3]+"）":""}`;status.classList.remove("unknown")}
@@ -47,7 +52,7 @@ function addTree(){
   calculate();
  }
  species.addEventListener("input",updateSpecies);
- dbh.addEventListener("change",()=>{const r=M.find(x=>x[0]===+dbh.value);if(r){height.value=r[1];el.querySelector(".height-status").textContent="目通りの選択に対応する樹高を入力しました。必要に応じて樹高は手動で変更できます。"}calculate()});
+ dbh.addEventListener("change",calculate);
  height.addEventListener("input",()=>{
   const hv=Number(height.value),matches=M.filter(r=>r[1]===hv),status=el.querySelector(".height-status");
   if(matches.length===1){dbh.value=String(matches[0][0]);status.textContent="対応表から目通り "+matches[0][0]+"m を自動設定しました。手動変更もできます。"}
@@ -55,7 +60,8 @@ function addTree(){
   else{status.textContent="対応表に一致する樹高はありません。目通りを手動で選択できます。"}
   calculate();
  });
- shape.addEventListener("change",()=>{el.querySelector(".d1wrap").hidden=shape.value==="full";el.querySelector(".d2wrap").hidden=shape.value!=="two";calculate()});
+ function updateCutFields(){const n={full:0,one:1,two:2,three:3,four:4}[shape.value]||0;[1,2,3,4].forEach(i=>el.querySelector(".cut"+i+"wrap").hidden=i>n);calculate()}
+ shape.addEventListener("change",updateCutFields);
  el.querySelector(".remove").onclick=()=>{el.remove();renumber();calculate()};
  el.querySelectorAll("input,select").forEach(x=>{if(x!==species&&x!==dbh&&x!==shape)x.addEventListener("input",calculate);});
  trees.append(el);renumber();calculate();
@@ -63,12 +69,13 @@ function addTree(){
 function renumber(){[...trees.children].forEach((e,i)=>e.querySelector(".idx").textContent=i+1)}
 function roundUp2(x){return Math.ceil((x-1e-10)*100)/100}
 function calc(el,method){
- const species=el.querySelector(".species").value.trim(),c=+el.querySelector(".dbh").value,h=+el.querySelector(".height").value,count=+el.querySelector(".count").value,shape=el.querySelector(".shape").value,d1=+el.querySelector(".d1").value/1000,d2=+el.querySelector(".d2").value/1000,dir1=el.querySelector(".dir1").value,dir2=el.querySelector(".dir2").value,err=el.querySelector(".error");
+ const species=el.querySelector(".species").value.trim(),c=+el.querySelector(".dbh").value,h=+el.querySelector(".height").value,count=+el.querySelector(".count").value,shape=el.querySelector(".shape").value,err=el.querySelector(".error");
+ const cutCount={full:0,one:1,two:2,three:3,four:4}[shape]||0;
+ const cuts=Array.from({length:cutCount},(_,i)=>({d:+el.querySelector(".d"+(i+1)).value/1000,dir:el.querySelector(".dir"+(i+1)).value,index:i+1}));
  err.textContent="";if(!species||!c||!(h>0)||!(count>0))return null;
  const known=TREES.find(x=>x[0]===species),vertical=known?known[1]:el.querySelector(".vertical").value,horizontal=known?known[2]:el.querySelector(".horizontal").value;
  if(!vertical||!horizontal){err.textContent="根の垂直分布・水平分布を入力してください。";return null}
- if(shape!=="full"&&(!Number.isFinite(d1)||d1<0)){err.textContent="d1 は0以上の数値で入力してください。";return null}
- if(shape==="two"&&(!Number.isFinite(d2)||d2<0)){err.textContent="d2 は0以上の数値で入力してください。";return null}
+ for(const cut of cuts){if(!Number.isFinite(cut.d)||cut.d<0){err.textContent="d"+cut.index+" は0以上の数値で入力してください。";return null}}
  const t=[species,vertical,horizontal],r=M.find(x=>x[0]===c);if(!r)return null;
  const [,assumedH,rootV,rootD,potD,potH,pitD,pitH]=r;
  const factor=horizontal==="分散型"?.8:horizontal==="中間型"?.65:.5;
@@ -86,28 +93,21 @@ function calc(el,method){
   for(let i=1;i<n;i++)sum+=(i%2?4:2)*heightAt(xmin+i*dx);
   return sum*dx/3;
  };
- if(shape!=="full"&&d1>R){err.textContent="d1 は改良範囲の半径以下で入力してください。";return null}
- if(shape==="two"&&d2>R){err.textContent="d2 は改良範囲の半径以下で入力してください。";return null}
- const full=roundUp2((S-Su)*modHigh);let base=full,mode="フル",cutStatus=["—","—"],overlap="—";
- if(shape==="one"){mode="1面カット";base=roundUp2((S-Su-segment(d1))*modHigh);cutStatus[0]=Math.abs(d1-pitD/2)<1e-9?"接":"非"}
- if(shape==="two"){mode="2面カット";const area=retainedArea([{dir:dir1,d:d1},{dir:dir2,d:d2}]);base=roundUp2((area-Su)*modHigh);cutStatus=[Math.abs(d1-pitD/2)<1e-9?"接":"非",Math.abs(d2-pitD/2)<1e-9?"接":"非"];overlap=dir1===dir2?"同方向":((dir1==="right"&&dir2==="left")||(dir1==="left"&&dir2==="right")||(dir1==="up"&&dir2==="down")||(dir1==="down"&&dir2==="up"))?"対向":"直交"}
+ for(const cut of cuts){if(cut.d>R){err.textContent="d"+cut.index+" は改良範囲の半径以下で入力してください。";return null}}
+ const full=roundUp2((S-Su)*modHigh);let base=full,mode=shape==="full"?"フル":shape==="one"?"1面カット":shape==="two"?"2面カット":shape==="three"?"3面カット":"4面カット",cutStatus=["—","—","—","—"],overlap="—";
+ if(cutCount){const area=cutCount===1?S-segment(cuts[0].d):retainedArea(cuts);base=roundUp2((area-Su)*modHigh);cuts.forEach((cut,i)=>cutStatus[i]=Math.abs(cut.d-pitD/2)<1e-9?"接":"非");overlap=cuts.map(c=>c.dir).join("・")}
  const per=roundUp2(base*1.135),total=roundUp2(per*count);
- return {species,c,h,count,mode,d1:d1*1000,d2:d2*1000,dir1,dir2,vertical,horizontal,potD:potD*1000,potH:potH*1000,pitD:pitD*1000,pitH:pitH*1000,width:width*1000,modHigh:modHigh*1000,full,base,per,total,cutStatus,overlap};
+ return {species,c,h,count,mode,cuts,vertical,horizontal,potD:potD*1000,potH:potH*1000,pitD:pitD*1000,pitH:pitH*1000,width:width*1000,modHigh:modHigh*1000,full,base,per,total,cutStatus,overlap};
 }
 
 function fmtMm(n){return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,",")}
 function diagram(v,idx){
  const R=v.pitD/2+v.width,pit=v.pitD/2,pot=v.potD/2,scale=220/(R*2),cx=260,cy=155,rr=R*scale,pr=pit*scale,por=pot*scale;
- const has1=v.mode!=="フル",has2=v.mode==="2面カット";
- const cutMask=(dir,d)=>{const p=d*scale;return dir==="right"?`<rect x="${cx+p}" y="0" width="300" height="310" fill="white"/>`:dir==="left"?`<rect x="0" y="0" width="${cx-p}" height="310" fill="white"/>`:dir==="up"?`<rect x="0" y="0" width="520" height="${cy-p}" fill="white"/>`:`<rect x="0" y="${cy+p}" width="520" height="310" fill="white"/>`};
- const mask1=has1?cutMask(v.dir1,v.d1):"";
- const mask2=has2?cutMask(v.dir2,v.d2):"";
- const cutLine=(dir,d,label)=>{const p=d*scale,x=dir==="right"?cx+p:dir==="left"?cx-p:cx,y=dir==="up"?cy-p:dir==="down"?cy+p:cy;const x1=dir==="right"||dir==="left"?x:0,x2=dir==="right"||dir==="left"?x:520,y1=dir==="up"||dir==="down"?y:0,y2=dir==="up"||dir==="down"?y:310,tx=dir==="right"||dir==="left"?x:cx,ty=dir==="up"?y-8:dir==="down"?y+16:cy-10,dn={right:"右",left:"左",up:"上",down:"下"}[dir];return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#a33" stroke-width="1.8" stroke-dasharray="4 3"/><text x="${tx}" y="${ty}" text-anchor="middle" font-size="11" fill="#a33">${label}・${dn}</text>`};
+ const cutNames={right:"右",left:"左",up:"上",down:"下"};
+ const cutMasks=v.cuts.map(c=>{const p=c.d*scale;return c.dir==="right"?`<rect x="${cx+p}" y="0" width="300" height="310" fill="white"/>`:c.dir==="left"?`<rect x="0" y="0" width="${cx-p}" height="310" fill="white"/>`:c.dir==="up"?`<rect x="0" y="0" width="520" height="${cy-p}" fill="white"/>`:`<rect x="0" y="${cy+p}" width="520" height="310" fill="white"/>`}).join("");
+ const cutLines=v.cuts.map((c,i)=>{const p=c.d*scale,x=c.dir==="right"?cx+p:c.dir==="left"?cx-p:cx,y=c.dir==="up"?cy-p:c.dir==="down"?cy+p:cy;const x1=c.dir==="right"||c.dir==="left"?x:0,x2=c.dir==="right"||c.dir==="left"?x:520,y1=c.dir==="up"||c.dir==="down"?y:0,y2=c.dir==="up"||c.dir==="down"?y:310,tx=c.dir==="right"||c.dir==="left"?x:cx,ty=c.dir==="up"?y-8:c.dir==="down"?y+16:cy-10;return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#a33" stroke-width="1.8" stroke-dasharray="4 3"/><text x="${tx}" y="${ty}" text-anchor="middle" font-size="11" fill="#a33">d${i+1}・${cutNames[c.dir]}</text>`}).join("");
  const dim=(x1,y1,x2,y2,label,tx,ty,anchor="middle")=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#222" stroke-width="1" marker-start="url(#arr)" marker-end="url(#arr)"/><text x="${tx}" y="${ty}" text-anchor="${anchor}" font-size="12" fill="#111">${label}</text>`;
- const cutDim1=has1?cutLine(v.dir1,v.d1,"d1"):"";
- const cutDim2=has2?cutLine(v.dir2,v.d2,"d2"):"";
- const dn={right:"右",left:"左",up:"上",down:"下"};
- const cutCaption=has1?`カット面：d1 ${dn[v.dir1]}・${fmtMm(v.d1)}mm（中心から）${has2?`、d2 ${dn[v.dir2]}・${fmtMm(v.d2)}mm（中心から）`:""}`:"カットなし";
+ const cutCaption=v.cuts.length?"カット面："+v.cuts.map((c,i)=>"d"+(i+1)+" "+cutNames[c.dir]+"・"+fmtMm(c.d*1000)+"mm（中心から）").join("、"):"カットなし";
  return `<div class="drawing-wrap"><div class="drawing-title">縦断面図・横断面図（入力連動）</div><div class="drawings">
  <svg viewBox="0 0 520 340" role="img" aria-label="縦断面図">
  <defs><marker id="arr" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="none" stroke="#222"/></marker><marker id="arrRed" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="none" stroke="#a33"/></marker></defs>
@@ -130,8 +130,8 @@ function diagram(v,idx){
  <circle cx="${cx}" cy="${cy}" r="${rr}" fill="#f3e7ad" stroke="#333" stroke-width="1.5"/>
  <circle cx="${cx}" cy="${cy}" r="${pr}" fill="#c9c9c9" stroke="#333" stroke-width="1.5"/>
  <circle cx="${cx}" cy="${cy}" r="${por}" fill="#b87955" stroke="#333" stroke-width="1.5"/>
- ${mask1}${mask2}
- ${cutDim1}${cutDim2}
+ ${cutMasks}
+ ${cutLines}
  <circle cx="${cx}" cy="${cy}" r="${rr}" fill="none" stroke="#333" stroke-width="1.5"/>
  <line x1="${cx}" y1="${cy-rr-10}" x2="${cx}" y2="${cy+rr+10}" stroke="#777" stroke-dasharray="3 3"/>
  ${dim(cx-por,cy-por-9,cx+por,cy-por-9,"① 鉢径 "+fmtMm(v.potD)+"mm",cx,cy-por-15)}
@@ -160,6 +160,6 @@ function calculate(){
  });
  const sum=roundUp2(rows.reduce((a,b)=>a+b.total,0)),site=$("site").value.trim();
  $("summary").innerHTML=rows.length?'<div class="result-site">現場名：<strong>'+(site||"未入力")+'</strong></div><div>計算対象 '+rows.length+'種類　<strong><b>'+sum.toFixed(2)+'</b> ㎥</strong></div>':'<div class="result-site">現場名：<strong>'+(site||"未入力")+'</strong></div><div>計算結果は、樹木ごとの必須項目を入力すると表示されます。</div>';
- $("details").innerHTML=rows.map((v,i)=>'<div class="result-card"><div class="result-row"><div class="result-meta"><strong>'+(i+1)+". "+v.species+'</strong><div class="muted">'+v.mode+"・目通り "+v.c+"m・想定樹高 "+v.h+"m・"+v.count+'株</div><div class="muted">根の分布性　垂直分布：'+v.vertical+" ／ 水平分布："+v.horizontal+"　・カット面 "+v.cutStatus.join("／")+"・重なり "+v.overlap+'</div><div class="muted">改良高 '+fmtMm(v.modHigh)+'mm</div></div><div class="number">'+v.per.toFixed(2)+" × "+v.count+" = "+v.total.toFixed(2)+' ㎥</div></div>'+diagram(v,i)+'</div>').join("");
+ $("details").innerHTML=rows.map((v,i)=>'<div class="result-card"><div class="result-row"><div class="result-meta"><strong>'+(i+1)+". "+v.species+'</strong><div class="muted">'+v.mode+"・目通り "+v.c+"m・想定樹高 "+v.h+"m・"+v.count+'株</div><div class="muted">根の分布性　垂直分布：'+v.vertical+" ／ 水平分布："+v.horizontal+"　・カット面 "+v.cutStatus.filter(x=>x!=="—").join("／")+"・重なり "+v.overlap+'</div><div class="muted">改良高 '+fmtMm(v.modHigh)+'mm</div></div><div class="number">'+v.per.toFixed(2)+" × "+v.count+" = "+v.total.toFixed(2)+' ㎥</div></div>'+diagram(v,i)+'</div>').join("");
 }
 $("add").onclick=addTree;$("method").onchange=calculate;$("site").addEventListener("input",calculate);addTree();
