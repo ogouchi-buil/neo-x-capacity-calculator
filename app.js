@@ -90,7 +90,7 @@ function diagram(v,idx){
  const x1=cx+v.d1*scale,x2=cx-v.d2*scale,has1=v.mode!=="フル",has2=v.mode==="2面カット";
  const mask1=has1?`<rect x="${x1}" y="0" width="300" height="310" fill="white"/>`:"";
  const mask2=has2?`<rect x="0" y="0" width="${x2}" height="310" fill="white"/>`:"";
- const dim=(x1,y1,x2,y2,label,tx,ty,anchor="middle")=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#222" stroke-width="1" marker-start="url(#arr)" marker-end="url(#arr)"/><text x="${tx}" y="${ty}" text-anchor="${anchor}" font-size="12" fill="#111">${label}</text>`;
+ const dim=(x1,y1,x2,y2,label,tx,ty,anchor="middle")=>{const dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1,ox=-dy/len*5,oy=dx/len*5;return `<line x1="${x1-ox}" y1="${y1-oy}" x2="${x1+ox}" y2="${y1+oy}" stroke="#777" stroke-width=".8"/><line x1="${x2-ox}" y1="${y2-oy}" x2="${x2+ox}" y2="${y2+oy}" stroke="#777" stroke-width=".8"/><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#222" stroke-width="1" marker-start="url(#arr)" marker-end="url(#arr)"/><text x="${tx}" y="${ty}" text-anchor="${anchor}" font-size="12" fill="#111">${label}</text>`};
  const cutDim1=has1?`<line x1="${cx}" y1="${cy}" x2="${x1}" y2="${cy}" stroke="#b34a32" stroke-width="1.8" marker-end="url(#arrRed)"/><text x="${(cx+x1)/2}" y="${cy-9}" text-anchor="middle" font-size="12" fill="#a33">d1=${Math.round(v.d1)}mm（中心から）</text>`:"";
  const cutDim2=has2?`<line x1="${cx}" y1="${cy+17}" x2="${x2}" y2="${cy+17}" stroke="#b34a32" stroke-width="1.8" marker-end="url(#arrRed)"/><text x="${(cx+x2)/2}" y="${cy+34}" text-anchor="middle" font-size="12" fill="#a33">d2=${Math.round(v.d2)}mm（中心から）</text>`:"";
  const cutCaption=has1?`カット面距離：d1=${Math.round(v.d1)}mm（中心から）${has2?`、d2=${Math.round(v.d2)}mm（中心から）`:""}`:"カットなし";
@@ -109,7 +109,7 @@ function diagram(v,idx){
  ${dim(115,260,405,260,"③ 植穴径 "+Math.round(v.pitD)+"mm",260,278)}
  ${dim(425,65,425,240,"④ 植穴高 "+Math.round(v.pitH)+"mm",437,155,"start")}
  ${dim(405,295,470,295,"⑤ "+Math.round(v.width)+"mm",438,314)}
- <text x="260" y="332" text-anchor="middle" font-size="12">⑥ 全幅 ${Math.round(R*2*1000)}mm</text>
+ <text x="260" y="332" text-anchor="middle" font-size="12">⑥ 全幅 ${Math.round(R*2)}mm</text>
  </svg>
  <svg viewBox="0 0 520 340" role="img" aria-label="植栽基盤平面図">
  <defs><marker id="arr" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="none" stroke="#222"/></marker><marker id="arrRed" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="none" stroke="#a33"/></marker></defs>
@@ -123,8 +123,8 @@ function diagram(v,idx){
  ${dim(cx-por,cy-por-9,cx+por,cy-por-9,"① 鉢径 "+Math.round(v.potD)+"mm",cx,cy-por-15)}
  ${dim(cx-pr,cy+pr+12,cx+pr,cy+pr+12,"③ 植穴径 "+Math.round(v.pitD)+"mm",cx,cy+pr+27)}
  <text x="260" y="18" text-anchor="middle" font-size="13">平面図</text>
- <text x="260" y="330" text-anchor="middle" font-size="13">⑥ 全幅 ${Math.round(R*2*1000)}mm</text>
- </svg></div><div class="drawing-caption">① 鉢径：${Math.round(v.potD)}mm　② 鉢高：${Math.round(v.potH)}mm　③ 植穴径：${Math.round(v.pitD)}mm　④ 植穴高：${Math.round(v.pitH)}mm　⑤ 改良幅片側：${Math.round(v.width)}mm　⑥ 全幅：${Math.round(R*2*1000)}mm<br/>${cutCaption}</div></div>`;
+ <text x="260" y="330" text-anchor="middle" font-size="13">⑥ 全幅 ${Math.round(R*2)}mm</text>
+ </svg></div><div class="drawing-caption">① 鉢径：${Math.round(v.potD)}mm　② 鉢高：${Math.round(v.potH)}mm　③ 植穴径：${Math.round(v.pitD)}mm　④ 植穴高：${Math.round(v.pitH)}mm　⑤ 改良幅片側：${Math.round(v.width)}mm　⑥ 全幅：${Math.round(R*2)}mm<br/>${cutCaption}</div></div>`;
 }
 
 function missingFields(el){
