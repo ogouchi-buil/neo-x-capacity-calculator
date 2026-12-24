@@ -30,7 +30,7 @@ function roundUp2(x){return Math.ceil((x-1e-10)*100)/100}
 function calc(el,method){const species=el.querySelector(".species").value,c=+el.querySelector(".dbh").value,h=+el.querySelector(".height").value,count=+el.querySelector(".count").value,shape=el.querySelector(".shape").value,d1=+el.querySelector(".d1").value/1000,d2=+el.querySelector(".d2").value/1000;const err=el.querySelector(".error");err.textContent="";if(!species||!c||!(h>0)||!(count>0))return null;if(shape!=="full"&&!(d1>0)){err.textContent="カット形状では d1 を入力してください。";return null}if(shape==="two"&&!(d2>0)){err.textContent="2面カットでは d2 を入力してください。";return null}
 const t=TREES.find(x=>x[0]===species),r=M.find(x=>x[0]===c);if(!t||!r)return null;const [,,rootV,rootD,potD,potH,pitD,pitH]=r;
 const factor=t[2]==="分散型"?.8:t[2]==="中間型"?.65:.5;
-const high=(c>=.9?r[14]:r[5]);const modHigh=t[1]==="深根型"?pitH:high;
+const modHigh=t[1]==="深根型"||c<.9?pitH:potH;
 const maxWidth=r[15],stdWidth=Math.ceil((maxWidth*factor)*100)/100,minWidth=Math.ceil(((pitD/2+maxWidth)*factor-pitD/2)*100)/100;
 const width=method==="max"?maxWidth:method==="min"?minWidth:stdWidth;
 const R=(pitD/2+width),S=Math.PI*R*R,Su=Math.PI*(pitD/2)**2,full=roundUp2((S-Su)*modHigh);
