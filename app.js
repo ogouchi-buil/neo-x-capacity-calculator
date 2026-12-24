@@ -27,7 +27,7 @@ function addTree(){const n=trees.children.length+1,el=document.createElement("ar
 el.querySelector(".remove").onclick=()=>{el.remove();renumber();calculate()};el.querySelector(".shape").onchange=()=>{el.querySelector(".d2wrap").hidden=el.querySelector(".shape").value!=="two";calculate()};el.querySelectorAll("input,select").forEach(x=>x.addEventListener("input",calculate));trees.append(el);renumber();calculate()}
 function renumber(){[...trees.children].forEach((e,i)=>e.querySelector(".idx").textContent=i+1)}
 function roundUp2(x){return Math.ceil((x-1e-10)*100)/100}
-function calc(el,method){const species=el.querySelector(".species").value,c=+el.querySelector(".dbh").value,h=+el.querySelector(".height").value,count=+el.querySelector(".count").value,shape=el.querySelector(".shape").value,d1=+el.querySelector(".d1").value/1000,d2=+el.querySelector(".d2").value/1000;const err=el.querySelector(".error");err.textContent="";if(!species||!c||!(h>0)||!(count>0))return null;if(shape!=="full"&&!(d1>0)){err.textContent="カット形状では d1 を入力してください。";return null}if(shape==="two"&&!(d2>0)){err.textContent="2面カットでは d2 を入力してください。";return null}
+function calc(el,method){const species=el.querySelector(".species").value,c=+el.querySelector(".dbh").value,h=+el.querySelector(".height").value,count=+el.querySelector(".count").value,shape=el.querySelector(".shape").value,d1=+el.querySelector(".d1").value/1000,d2=+el.querySelector(".d2").value/1000;const err=el.querySelector(".error");err.textContent="";if(!species||!c||!(h>0)||!(count>0))return null;if(shape!=="full"&&(!Number.isFinite(d1)||d1<0)){err.textContent="d1 は0以上の数値で入力してください。";return null}if(shape==="two"&&(!Number.isFinite(d2)||d2<0)){err.textContent="d2 は0以上の数値で入力してください。";return null}
 const t=TREES.find(x=>x[0]===species),r=M.find(x=>x[0]===c);if(!t||!r)return null;const [,,rootV,rootD,potD,potH,pitD,pitH]=r;
 const factor=t[2]==="分散型"?.8:t[2]==="中間型"?.65:.5;
 const modHigh=t[1]==="深根型"||c<.9?pitH:r[13];
@@ -35,8 +35,8 @@ const maxWidth=r[15],stdWidth=Math.ceil((maxWidth*factor)*100)/100,minWidth=Math
 const width=method==="max"?maxWidth:method==="min"?minWidth:stdWidth;
 const R=pitD/2+width,S=Math.PI*R*R,Su=Math.PI*(pitD/2)**2;
 const segment=d=>d===0?0:.5*R*R*(2*Math.acos(Math.max(-1,Math.min(1,d/R)))-Math.sin(2*Math.acos(Math.max(-1,Math.min(1,d/R)))));
-if(shape!=="full"&&(d1>R||d1<pitD/2)){err.textContent="d1 は植穴半径以上、改良範囲の半径以下で入力してください。";return null}
-if(shape==="two"&&(d2>R||d2<pitD/2)){err.textContent="d2 は植穴半径以上、改良範囲の半径以下で入力してください。";return null}
+if(shape!=="full"&&d1>R){err.textContent="d1 は改良範囲の半径以下で入力してください。";return null}
+if(shape==="two"&&d2>R){err.textContent="d2 は改良範囲の半径以下で入力してください。";return null}
 const full=roundUp2((S-Su)*modHigh);let base=full,mode="フル",cutStatus=["—","—"],overlap="—";
 if(shape==="one"){mode="1面カット";const s1=segment(d1);base=roundUp2((S-Su-s1)*modHigh);cutStatus[0]=Math.abs(d1-pitD/2)<1e-9?"接":"非"}
 if(shape==="two"){mode="2面カット";const s1=segment(d1),s2=segment(d2),D=Math.sqrt(Math.max(0,R*R-d1*d1)),sum=s1+s2;cutStatus=[Math.abs(d1-pitD/2)<1e-9?"接":"非",Math.abs(d2-pitD/2)<1e-9?"接":"非"];if(D>d2){overlap="重";const intersection=(S-4*d1*d2)/2,removed=(sum+intersection)*.5;base=roundUp2((S-Su-removed)*modHigh)}else{overlap=Math.abs(D-d2)<1e-9?"突":"離";base=roundUp2((S-Su-sum)*modHigh)}}
