@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="ネオX植栽基盤の必要改良量を積算するツール"><title>ネオX 容量計算ツール</title><link rel="stylesheet" href="style.css"></head>
+<body><header><div class="wrap"><p class="eyebrow">Builmatel · DESIGN TOOL</p><h1>ネオX 容量計算ツール</h1><p>樹木ごとの必要改良量を計算し、植栽帯全体の数量を集計します。</p></div></header>
+<main class="wrap">
+<section class="panel"><h2>基本設定</h2><div class="settings"><label>現場名<input id="site" placeholder="現場名を入力"></label><label>計算方法<select id="method"><option value="max">最高値</option><option value="standard" selected>標準値</option><option value="min">下限値</option></select></label></div></section>
+<section class="panel"><div class="section-head"><div><h2>樹木ごとの入力</h2><p class="muted">樹木の種類ごとに行を追加してください。</p></div><button id="add" class="primary">＋ 樹木を追加</button></div><div id="trees"></div></section>
+<section class="panel results"><h2>積算結果</h2><div id="summary" class="summary">入力すると計算結果が表示されます。</div><div id="details"></div></section>
+<p class="note">※ 本ツールは元Excelとの照合を進めるための初期実装です。計算式・図面形状の最終検証前のため、設計・発注数量の確定には使用しないでください。</p>
+</main><footer>ネオX 容量計算ツール</footer><script src="app.js"></script></body></html>
