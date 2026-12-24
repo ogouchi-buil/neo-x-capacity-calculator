@@ -51,7 +51,7 @@ function addTree(){
  height.addEventListener("input",()=>{
   const hv=Number(height.value),matches=M.filter(r=>r[1]===hv),status=el.querySelector(".height-status");
   if(matches.length===1){dbh.value=String(matches[0][0]);status.textContent="対応表から目通り "+matches[0][0]+"m を自動設定しました。手動変更もできます。"}
-  else if(matches.length>1){if(!matches.some(r=>r[0]===Number(dbh.value)))dbh.value="";status.textContent="対応する目通りが複数あります："+matches.map(r=>r[0]).join("m・")+"m。目通りを選択してください。"}
+  else if(matches.length>1){dbh.value="";status.textContent="対応する目通りが複数あります："+matches.map(r=>r[0]).join("m・")+"m。目通りを選択してください。"}
   else{status.textContent="対応表に一致する樹高はありません。目通りを手動で選択できます。"}
   calculate();
  });
