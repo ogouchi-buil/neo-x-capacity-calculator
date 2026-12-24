@@ -33,9 +33,13 @@ const factor=t[2]==="分散型"?.8:t[2]==="中間型"?.65:.5;
 const modHigh=t[1]==="深根型"||c<.9?pitH:potH;
 const maxWidth=r[15],stdWidth=Math.ceil((maxWidth*factor)*100)/100,minWidth=Math.ceil(((pitD/2+maxWidth)*factor-pitD/2)*100)/100;
 const width=method==="max"?maxWidth:method==="min"?minWidth:stdWidth;
-const R=(pitD/2+width),S=Math.PI*R*R,Su=Math.PI*(pitD/2)**2,full=roundUp2((S-Su)*modHigh);
-let base=full,mode="フル";if(shape==="one"){mode="1面カット";const q=Math.acos(Math.max(-1,Math.min(1,d1/R)))*2,seg=.5*R*R*(q-Math.sin(q));base=roundUp2((S-Su-seg)*modHigh)}
-if(shape==="two"){mode="2面カット";const q1=Math.acos(Math.max(-1,Math.min(1,d1/R)))*2,q2=Math.acos(Math.max(-1,Math.min(1,d2/R)))*2,A1=.5*R*R*(q1-Math.sin(q1)),A2=.5*R*R*(q2-Math.sin(q2)),D=Math.sqrt(Math.max(0,R*R-d1*d1));let cutArea;if(D>d2){const overlap=(S-4*d1*d2)/2;const W=(A1+A2+overlap)*.5;cutArea=A1+A2-W}else cutArea=A1+A2;base=roundUp2((S-Su-cutArea)*modHigh)}
-const per=roundUp2(base*1.135),total=roundUp2(per*count);return {species,c,h,count,mode,rootV:t[1],rootH:t[2],potD:potD*1000,potH:potH*1000,pitD:pitD*1000,pitH:pitH*1000,width:width*1000,full,base,per,total}}
+const R=pitD/2+width,S=Math.PI*R*R,Su=Math.PI*(pitD/2)**2;
+const segment=d=>d===0?0:.5*R*R*(2*Math.acos(Math.max(-1,Math.min(1,d/R)))-Math.sin(2*Math.acos(Math.max(-1,Math.min(1,d/R)))));
+if(shape!=="full"&&(d1>R||d1<pitD/2)){err.textContent="d1 は植穴半径以上、改良範囲の半径以下で入力してください。";return null}
+if(shape==="two"&&(d2>R||d2<pitD/2)){err.textContent="d2 は植穴半径以上、改良範囲の半径以下で入力してください。";return null}
+const full=roundUp2((S-Su)*modHigh);let base=full,mode="フル",cutStatus=["—","—"],overlap="—";
+if(shape==="one"){mode="1面カット";const s1=segment(d1);base=roundUp2((S-Su-s1)*modHigh);cutStatus[0]=Math.abs(d1-pitD/2)<1e-9?"接":"非"}
+if(shape==="two"){mode="2面カット";const s1=segment(d1),s2=segment(d2),D=Math.sqrt(Math.max(0,R*R-d1*d1)),sum=s1+s2;cutStatus=[Math.abs(d1-pitD/2)<1e-9?"接":"非",Math.abs(d2-pitD/2)<1e-9?"接":"非"];if(D>d2){overlap="重";const intersection=(S-4*d1*d2)/2,removed=(sum+intersection)*.5;base=roundUp2((S-Su-removed)*modHigh)}else{overlap=Math.abs(D-d2)<1e-9?"突":"離";base=roundUp2((S-Su-sum)*modHigh)}}
+const per=roundUp2(base*1.135),total=roundUp2(per*count);return {species,c,h,count,mode,rootV:t[1],rootH:t[2],potD:potD*1000,potH:potH*1000,pitD:pitD*1000,pitH:pitH*1000,width:width*1000,full,base,per,total,cutStatus,overlap}}
 function calculate(){const method=$("method").value,rows=[];[...trees.children].forEach(el=>{const v=calc(el,method);el.querySelector(".line-result").textContent=v?`必要改良量/株 ${v.per.toFixed(2)} ㎥　／　合計 ${v.total.toFixed(2)} ㎥`:"入力待ち";if(v)rows.push(v)});const sum=roundUp2(rows.reduce((a,b)=>a+b.total,0));$("summary").innerHTML=rows.length?`計算対象 ${rows.length}種類　<strong><b>${sum.toFixed(2)}</b> ㎥</strong>`:"入力すると計算結果が表示されます。";$("details").innerHTML=rows.map((v,i)=>`<div class="result-row"><div><strong>${i+1}. ${v.species}</strong><div class="muted">${v.mode}・目通り ${v.c}m・${v.count}株</div><div class="muted">鉢径 ${v.potD.toFixed(0)}mm／鉢高 ${v.potH.toFixed(0)}mm／植穴径 ${v.pitD.toFixed(0)}mm／植穴高 ${v.pitH.toFixed(0)}mm／改良幅片側 ${v.width.toFixed(0)}mm</div></div><div class="number">${v.per.toFixed(2)} × ${v.count} = ${v.total.toFixed(2)} ㎥</div></div>`).join("")}
 $("add").onclick=addTree;$("method").onchange=calculate;addTree();
