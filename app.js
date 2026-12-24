@@ -85,7 +85,8 @@ function calc(el,method){
  return {species,c,h,count,mode,d1:d1*1000,d2:d2*1000,vertical,horizontal,potD:potD*1000,potH:potH*1000,pitD:pitD*1000,pitH:pitH*1000,width:width*1000,modHigh:modHigh*1000,full,base,per,total,cutStatus,overlap};
 }
 
-function fmtMm(n){return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,",")}\nfunction diagram(v,idx){
+function fmtMm(n){return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,",")}
+function diagram(v,idx){
  const R=v.pitD/2+v.width,pit=v.pitD/2,pot=v.potD/2,scale=220/(R*2),cx=260,cy=155,rr=R*scale,pr=pit*scale,por=pot*scale;
  const x1=cx+v.d1*scale,x2=cx-v.d2*scale,has1=v.mode!=="フル",has2=v.mode==="2面カット";
  const mask1=has1?`<rect x="${x1}" y="0" width="300" height="310" fill="white"/>`:"";
