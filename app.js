@@ -35,8 +35,8 @@ function addTree(){
  <div class="root-manual" hidden><label>垂直分布<select class="vertical"><option value="">選択してください</option><option>浅根型</option><option>中間型</option><option>深根型</option></select></label>
  <label>水平分布<select class="horizontal"><option value="">選択してください</option><option>集中型</option><option>中間型</option><option>分散型</option></select></label></div></div>
  <div class="cut-fields"><label>改良形状<select class="shape"><option value="full">フル</option><option value="one">1面カット</option><option value="two">2面カット</option></select></label>
- <label class="d1wrap" hidden>カット面 d1（中心からの距離・mm）<input class="d1" type="number" min="0" step="1" value="0"></label>
- <label class="d2wrap" hidden>カット面 d2（中心からの距離・mm）<input class="d2" type="number" min="0" step="1" value="0"></label></div>
+ <label class="d1wrap" hidden>カット面 d1 の方向<select class="dir1"><option value="right">右</option><option value="left">左</option><option value="up">上</option><option value="down">下</option></select>距離（中心から・mm）<input class="d1" type="number" min="0" step="1" value="0"></label>
+ <label class="d2wrap" hidden>カット面 d2 の方向<select class="dir2"><option value="left">左</option><option value="right">右</option><option value="up">上</option><option value="down">下</option></select>距離（中心から・mm）<input class="d2" type="number" min="0" step="1" value="0"></label></div>
  <div class="line-result waiting" aria-live="polite">入力待ち：樹木名・目通り・想定樹高・株数</div><div class="error"></div>`;
  const species=el.querySelector(".species"),dbh=el.querySelector(".dbh"),height=el.querySelector(".height"),shape=el.querySelector(".shape");
  function updateSpecies(){
@@ -63,7 +63,7 @@ function addTree(){
 function renumber(){[...trees.children].forEach((e,i)=>e.querySelector(".idx").textContent=i+1)}
 function roundUp2(x){return Math.ceil((x-1e-10)*100)/100}
 function calc(el,method){
- const species=el.querySelector(".species").value.trim(),c=+el.querySelector(".dbh").value,h=+el.querySelector(".height").value,count=+el.querySelector(".count").value,shape=el.querySelector(".shape").value,d1=+el.querySelector(".d1").value/1000,d2=+el.querySelector(".d2").value/1000,err=el.querySelector(".error");
+ const species=el.querySelector(".species").value.trim(),c=+el.querySelector(".dbh").value,h=+el.querySelector(".height").value,count=+el.querySelector(".count").value,shape=el.querySelector(".shape").value,d1=+el.querySelector(".d1").value/1000,d2=+el.querySelector(".d2").value/1000,dir1=el.querySelector(".dir1").value,dir2=el.querySelector(".dir2").value,err=el.querySelector(".error");
  err.textContent="";if(!species||!c||!(h>0)||!(count>0))return null;
  const known=TREES.find(x=>x[0]===species),vertical=known?known[1]:el.querySelector(".vertical").value,horizontal=known?known[2]:el.querySelector(".horizontal").value;
  if(!vertical||!horizontal){err.textContent="根の垂直分布・水平分布を入力してください。";return null}
@@ -75,26 +75,39 @@ function calc(el,method){
  const modHigh=vertical==="深根型"||c<.9?pitH:r[13];
  const maxWidth=r[15],stdWidth=Math.ceil(maxWidth*factor*100)/100,minWidth=Math.ceil(((pitD/2+maxWidth)*factor-pitD/2)*100)/100;
  const width=method==="max"?maxWidth:method==="min"?minWidth:stdWidth,R=pitD/2+width,S=Math.PI*R*R,Su=Math.PI*(pitD/2)**2;
- const segment=d=>d===0?0:.5*R*R*(2*Math.acos(Math.max(-1,Math.min(1,d/R)))-Math.sin(2*Math.acos(Math.max(-1,Math.min(1,d/R)))));
+ const segment=d=>d>=R?0:d<=-R?Math.PI*R*R:R*R*(Math.acos(Math.max(-1,Math.min(1,d/R)))-(d/R)*Math.sqrt(Math.max(0,1-(d/R)**2)));
+ const retainedArea=cuts=>{
+  let xmin=-R,xmax=R,ylo=-Infinity,yhi=Infinity;
+  for(const c of cuts){if(c.dir==="right")xmax=Math.min(xmax,c.d);if(c.dir==="left")xmin=Math.max(xmin,-c.d);if(c.dir==="up")yhi=Math.min(yhi,c.d);if(c.dir==="down")ylo=Math.max(ylo,-c.d);}
+  if(xmin>=xmax||ylo>=yhi)return 0;
+  const n=4096,dx=(xmax-xmin)/n;
+  const heightAt=x=>{const root=Math.sqrt(Math.max(0,R*R-x*x));return Math.max(0,Math.min(root,yhi)-Math.max(-root,ylo));};
+  let sum=heightAt(xmin)+heightAt(xmax);
+  for(let i=1;i<n;i++)sum+=(i%2?4:2)*heightAt(xmin+i*dx);
+  return sum*dx/3;
+ };
  if(shape!=="full"&&d1>R){err.textContent="d1 は改良範囲の半径以下で入力してください。";return null}
  if(shape==="two"&&d2>R){err.textContent="d2 は改良範囲の半径以下で入力してください。";return null}
  const full=roundUp2((S-Su)*modHigh);let base=full,mode="フル",cutStatus=["—","—"],overlap="—";
  if(shape==="one"){mode="1面カット";base=roundUp2((S-Su-segment(d1))*modHigh);cutStatus[0]=Math.abs(d1-pitD/2)<1e-9?"接":"非"}
- if(shape==="two"){mode="2面カット";const s1=segment(d1),s2=segment(d2),D=Math.sqrt(Math.max(0,R*R-d1*d1)),sum=s1+s2;cutStatus=[Math.abs(d1-pitD/2)<1e-9?"接":"非",Math.abs(d2-pitD/2)<1e-9?"接":"非"];if(D>d2){overlap="重";const intersection=(S-4*d1*d2)/2,removed=(sum+intersection)*.5;base=roundUp2((S-Su-removed)*modHigh)}else{overlap=Math.abs(D-d2)<1e-9?"突":"離";base=roundUp2((S-Su-sum)*modHigh)}}
+ if(shape==="two"){mode="2面カット";const area=retainedArea([{dir:dir1,d:d1},{dir:dir2,d:d2}]);base=roundUp2((area-Su)*modHigh);cutStatus=[Math.abs(d1-pitD/2)<1e-9?"接":"非",Math.abs(d2-pitD/2)<1e-9?"接":"非"];overlap=dir1===dir2?"同方向":((dir1==="right"&&dir2==="left")||(dir1==="left"&&dir2==="right")||(dir1==="up"&&dir2==="down")||(dir1==="down"&&dir2==="up"))?"対向":"直交"}
  const per=roundUp2(base*1.135),total=roundUp2(per*count);
- return {species,c,h,count,mode,d1:d1*1000,d2:d2*1000,vertical,horizontal,potD:potD*1000,potH:potH*1000,pitD:pitD*1000,pitH:pitH*1000,width:width*1000,modHigh:modHigh*1000,full,base,per,total,cutStatus,overlap};
+ return {species,c,h,count,mode,d1:d1*1000,d2:d2*1000,dir1,dir2,vertical,horizontal,potD:potD*1000,potH:potH*1000,pitD:pitD*1000,pitH:pitH*1000,width:width*1000,modHigh:modHigh*1000,full,base,per,total,cutStatus,overlap};
 }
 
 function fmtMm(n){return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,",")}
 function diagram(v,idx){
  const R=v.pitD/2+v.width,pit=v.pitD/2,pot=v.potD/2,scale=220/(R*2),cx=260,cy=155,rr=R*scale,pr=pit*scale,por=pot*scale;
- const x1=cx+v.d1*scale,x2=cx-v.d2*scale,has1=v.mode!=="フル",has2=v.mode==="2面カット";
- const mask1=has1?`<rect x="${x1}" y="0" width="300" height="310" fill="white"/>`:"";
- const mask2=has2?`<rect x="0" y="0" width="${x2}" height="310" fill="white"/>`:"";
+ const has1=v.mode!=="フル",has2=v.mode==="2面カット";
+ const cutMask=(dir,d)=>{const p=d*scale;return dir==="right"?`<rect x="${cx+p}" y="0" width="300" height="310" fill="white"/>`:dir==="left"?`<rect x="0" y="0" width="${cx-p}" height="310" fill="white"/>`:dir==="up"?`<rect x="0" y="0" width="520" height="${cy-p}" fill="white"/>`:`<rect x="0" y="${cy+p}" width="520" height="310" fill="white"/>`};
+ const mask1=has1?cutMask(v.dir1,v.d1):"";
+ const mask2=has2?cutMask(v.dir2,v.d2):"";
+ const cutLine=(dir,d,label)=>{const p=d*scale,x=dir==="right"?cx+p:dir==="left"?cx-p:cx,y=dir==="up"?cy-p:dir==="down"?cy+p:cy;const x1=dir==="right"||dir==="left"?x:0,x2=dir==="right"||dir==="left"?x:520,y1=dir==="up"||dir==="down"?y:0,y2=dir==="up"||dir==="down"?y:310,tx=dir==="right"||dir==="left"?x:cx,ty=dir==="up"?y-8:dir==="down"?y+16:cy-10,dn={right:"右",left:"左",up:"上",down:"下"}[dir];return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#a33" stroke-width="1.8" stroke-dasharray="4 3"/><text x="${tx}" y="${ty}" text-anchor="middle" font-size="11" fill="#a33">${label}・${dn}</text>`};
  const dim=(x1,y1,x2,y2,label,tx,ty,anchor="middle")=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#222" stroke-width="1" marker-start="url(#arr)" marker-end="url(#arr)"/><text x="${tx}" y="${ty}" text-anchor="${anchor}" font-size="12" fill="#111">${label}</text>`;
- const cutDim1=has1?`<line x1="${cx}" y1="${cy}" x2="${x1}" y2="${cy}" stroke="#b34a32" stroke-width="1.8" marker-end="url(#arrRed)"/><text x="${(cx+x1)/2}" y="${cy-9}" text-anchor="middle" font-size="12" fill="#a33">d1=${Math.round(v.d1)}mm（中心から）</text>`:"";
- const cutDim2=has2?`<line x1="${cx}" y1="${cy+17}" x2="${x2}" y2="${cy+17}" stroke="#b34a32" stroke-width="1.8" marker-end="url(#arrRed)"/><text x="${(cx+x2)/2}" y="${cy+34}" text-anchor="middle" font-size="12" fill="#a33">d2=${Math.round(v.d2)}mm（中心から）</text>`:"";
- const cutCaption=has1?`カット面距離：d1=${Math.round(v.d1)}mm（中心から）${has2?`、d2=${Math.round(v.d2)}mm（中心から）`:""}`:"カットなし";
+ const cutDim1=has1?cutLine(v.dir1,v.d1,"d1"):"";
+ const cutDim2=has2?cutLine(v.dir2,v.d2,"d2"):"";
+ const dn={right:"右",left:"左",up:"上",down:"下"};
+ const cutCaption=has1?`カット面：d1 ${dn[v.dir1]}・${fmtMm(v.d1)}mm（中心から）${has2?`、d2 ${dn[v.dir2]}・${fmtMm(v.d2)}mm（中心から）`:""}`:"カットなし";
  return `<div class="drawing-wrap"><div class="drawing-title">縦断面図・横断面図（入力連動）</div><div class="drawings">
  <svg viewBox="0 0 520 340" role="img" aria-label="縦断面図">
  <defs><marker id="arr" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="none" stroke="#222"/></marker><marker id="arrRed" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="none" stroke="#a33"/></marker></defs>
@@ -118,9 +131,9 @@ function diagram(v,idx){
  <circle cx="${cx}" cy="${cy}" r="${pr}" fill="#c9c9c9" stroke="#333" stroke-width="1.5"/>
  <circle cx="${cx}" cy="${cy}" r="${por}" fill="#b87955" stroke="#333" stroke-width="1.5"/>
  ${mask1}${mask2}
+ ${cutDim1}${cutDim2}
  <circle cx="${cx}" cy="${cy}" r="${rr}" fill="none" stroke="#333" stroke-width="1.5"/>
  <line x1="${cx}" y1="${cy-rr-10}" x2="${cx}" y2="${cy+rr+10}" stroke="#777" stroke-dasharray="3 3"/>
- ${cutDim1}${cutDim2}
  ${dim(cx-por,cy-por-9,cx+por,cy-por-9,"① 鉢径 "+fmtMm(v.potD)+"mm",cx,cy-por-15)}
  ${dim(cx-pr,cy+pr+12,cx+pr,cy+pr+12,"③ 植穴径 "+fmtMm(v.pitD)+"mm",cx,cy+pr+27)}
  <text x="260" y="18" text-anchor="middle" font-size="13">横断面図</text>
