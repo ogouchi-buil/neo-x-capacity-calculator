@@ -28,8 +28,8 @@ function addTree(){
  el.innerHTML=`<div class="tree-head"><strong>樹木 <span class="idx">${n}</span></strong><button class="remove" type="button">削除</button></div>
  <div class="fields">
  <label>樹木名<input class="species" type="text" list="treeNames" placeholder="樹木名を入力"></label>
- <label>目通り（m）<select class="dbh"><option value="">選択</option>${M.map(r=>`<option value="${r[0]}">${r[0]}</option>`).join("")}</select></label>
- <label>想定樹高（m）<input class="height" type="number" min="0" step=".1" placeholder="対応表から自動入力"></label>
+ <label>目通り（m）<select class="dbh"><option value="">選択してください</option>${M.map(r=>`<option value="${r[0]}">${r[0]}</option>`).join("")}</select></label>
+ <label>想定樹高（m）<input class="height" type="number" min="0" step=".1" placeholder="想定樹高を入力"><span class="height-status muted">樹高を入力すると対応表から目通りを自動設定します。</span></label>
  <label>株数<input class="count" type="number" min="1" step="1" value="1"></label></div>
  <div class="root-info"><div class="root-status muted">樹木名を入力してください。</div>
  <div class="root-manual" hidden><label>垂直分布<select class="vertical"><option value="">選択してください</option><option>浅根型</option><option>中間型</option><option>深根型</option></select></label>
@@ -37,7 +37,7 @@ function addTree(){
  <div class="cut-fields"><label>改良形状<select class="shape"><option value="full">フル</option><option value="one">1面カット</option><option value="two">2面カット</option></select></label>
  <label class="d1wrap" hidden>カット面 d1（中心からの距離・mm）<input class="d1" type="number" min="0" step="1" value="0"></label>
  <label class="d2wrap" hidden>カット面 d2（中心からの距離・mm）<input class="d2" type="number" min="0" step="1" value="0"></label></div>
- <div class="line-result muted">入力待ち</div><div class="error"></div>`;
+ <div class="line-result waiting" aria-live="polite">入力待ち：樹木名・目通り・想定樹高・株数</div><div class="error"></div>`;
  const species=el.querySelector(".species"),dbh=el.querySelector(".dbh"),height=el.querySelector(".height"),shape=el.querySelector(".shape");
  function updateSpecies(){
   const name=species.value.trim(),t=TREES.find(x=>x[0]===name),status=el.querySelector(".root-status"),manual=el.querySelector(".root-manual");
@@ -47,7 +47,14 @@ function addTree(){
   calculate();
  }
  species.addEventListener("input",updateSpecies);
- dbh.addEventListener("change",()=>{const r=M.find(x=>x[0]===+dbh.value);if(r){height.value=r[1];height.dataset.autofill="1"}calculate()});
+ dbh.addEventListener("change",()=>{const r=M.find(x=>x[0]===+dbh.value);if(r){height.value=r[1];el.querySelector(".height-status").textContent="目通りの選択に対応する樹高を入力しました。必要に応じて樹高は手動で変更できます。"}calculate()});
+ height.addEventListener("input",()=>{
+  const hv=Number(height.value),matches=M.filter(r=>r[1]===hv),status=el.querySelector(".height-status");
+  if(matches.length===1){dbh.value=String(matches[0][0]);status.textContent="対応表から目通り "+matches[0][0]+"m を自動設定しました。手動変更もできます。"}
+  else if(matches.length>1){if(!matches.some(r=>r[0]===Number(dbh.value)))dbh.value="";status.textContent="対応する目通りが複数あります："+matches.map(r=>r[0]).join("m・")+"m。目通りを選択してください。"}
+  else{status.textContent="対応表に一致する樹高はありません。目通りを手動で選択できます。"}
+  calculate();
+ });
  shape.addEventListener("change",()=>{el.querySelector(".d1wrap").hidden=shape.value==="full";el.querySelector(".d2wrap").hidden=shape.value!=="two";calculate()});
  el.querySelector(".remove").onclick=()=>{el.remove();renumber();calculate()};
  el.querySelectorAll("input,select").forEach(x=>{if(x!==species&&x!==dbh&&x!==shape)x.addEventListener("input",calculate);});
